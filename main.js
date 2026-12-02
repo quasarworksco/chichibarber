@@ -106,7 +106,7 @@
     const el = id("heroLiveTxt"); if (!el || !conectado) return;
     const d = nowVE();
     const libres = d.getDay() === 0 ? [] : libresHoy();
-    if (libres.length) el.textContent = `Hoy quedan ${libres.length} turnos · el próximo a las ${libres[0]}`;
+    if (libres.length) el.textContent = libres.length === 1 ? `Hoy queda 1 turno · ${libres[0]}` : `Hoy quedan ${libres.length} turnos · próximo ${libres[0]}`;
     else {
       const sig = semana.find(s => s.fecha !== fmt(d) && citasDe(s.fecha).length < TURNOS.length);
       el.textContent = sig ? `Hoy ya no hay cupo · aparta para el ${sig.dow} ${sig.num}` : "Escríbenos por WhatsApp para tu cita";
@@ -137,7 +137,7 @@
       const el = document.createElement("button");
       el.type = "button";
       if (oc) { el.className = "hora-cell ocupado"; el.disabled = true; el.innerHTML = `<span class="hora-time">${t}</span><span class="hora-tag rojo">Reservado</span>`; }
-      else if (pasado) { el.className = "hora-cell pasado"; el.disabled = true; el.innerHTML = `<span class="hora-time">${t}</span><span class="hora-tag gris">Pasó</span>`; }
+      else if (pasado) return; // horas ya pasadas: no se muestran
       else {
         disponibles++;
         el.className = "hora-cell" + (hSel === t ? " is-sel" : "");
@@ -224,6 +224,12 @@
 
   id("btnConfirmar").onclick = reservar;
   id("nombreCli").oninput = renderResumen;
+  // "Listo" en el teclado del móvil: cierra el teclado y deja a la vista el botón de confirmar
+  id("nombreCli").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); e.target.blur();
+    id("btnConfirmar").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
   id("successClose").onclick = cerrarExito;
   id("successModal").addEventListener("click", (e) => { if (e.target.id === "successModal") cerrarExito(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && id("successModal").classList.contains("open")) cerrarExito(); });
