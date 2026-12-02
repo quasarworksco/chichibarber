@@ -19,6 +19,9 @@
 
 ## Lecciones ya resueltas (no repetir errores)
 - Imágenes de Drive: usar `https://lh3.googleusercontent.com/d/[ID]` con `crossorigin="anonymous"`.
+- En el sitio público las fotos van optimizadas en `img/` (WebP): lh3 a veces responde 429 y la imagen no carga.
+- Sitio público sin librerías de animación (nada de GSAP/Lenis/preloader): el contenido debe verse desde el primer render.
+- Skills de diseño en `.claude/skills/` (Impeccable + Emil Kowalski).
 - Reservas concurrentes en GAS: usar `LockService`.
 - No usar auto-refresh de CSV cacheado (`fetchCSV`); leer/escribir con POST al Web App de GAS.
 
