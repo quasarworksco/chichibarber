@@ -2,10 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chichi Barber — Reserva tu cita · San Rafael del Moján</title>
 <meta name="description" content="Barbería en San Rafael del Moján, Zulia. Corte $7, barba $1, combo $8. Reserva tu cita en línea y llega sin esperas. Lun–Sáb 11 AM–11 PM.">
 <meta name="theme-color" content="#0b0b0b">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
 <meta name="author" content="Chichi Barber">
 <link rel="canonical" href="https://chichibarber.dgp-link.com/">
 
@@ -49,12 +51,11 @@
 }
 </script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="img/hero-700.webp" imagesrcset="img/hero-700.webp 700w, img/hero-1200.webp 1200w" imagesizes="(min-width: 920px) 50vw, 100vw" fetchpriority="high">
+<link rel="preload" as="font" href="fonts/bebas-neue-latin.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="fonts/inter-tight-latin.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="img/hero-700.webp" imagesrcset="img/hero-700.webp 700w, img/hero-900.webp 900w, img/hero-1200.webp 1200w" imagesizes="(min-width: 920px) 50vw, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -79,7 +80,7 @@
 <main>
   <!-- ============ HERO ============ -->
   <section class="hero" id="inicio">
-    <img class="hero__img" src="img/hero-700.webp" srcset="img/hero-700.webp 700w, img/hero-1200.webp 1200w" sizes="(min-width: 920px) 50vw, 100vw" alt="Barbero haciendo un flameado a un cliente en Chichi Barber" width="1200" height="1334" fetchpriority="high">
+    <img class="hero__img" src="img/hero-700.webp" srcset="img/hero-700.webp 700w, img/hero-900.webp 900w, img/hero-1200.webp 1200w" sizes="(min-width: 920px) 50vw, 100vw" alt="Barbero haciendo un flameado a un cliente en Chichi Barber" width="1200" height="1334" fetchpriority="high">
     <div class="hero__shade" aria-hidden="true"></div>
 
     <div class="hero__content container">
@@ -135,7 +136,7 @@
 
         <div class="step-hdr" id="stepNombre"><span class="step-badge">4</span><label class="step-lbl" for="nombreCli">Tu nombre</label></div>
         <div class="field">
-          <input type="text" id="nombreCli" placeholder="Nombre y apellido" autocomplete="name" maxlength="50">
+          <input type="text" id="nombreCli" placeholder="Nombre y apellido" autocomplete="name" autocapitalize="words" enterkeyhint="done" maxlength="50">
         </div>
 
         <div class="resumen" id="resumen" data-empty="true"><span class="resumen-txt" id="resumenTxt">Elige día y hora</span><span class="resumen-total" id="resumenTotal">$7</span></div>
