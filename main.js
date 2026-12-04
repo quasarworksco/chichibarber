@@ -37,8 +37,37 @@
     clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
   }
 
+  /* ========================================================= Precios y horario visibles ========================================================= */
+  const H = window.CB_HORARIO;
+  const usd = (n) => '$' + n;
+  const DOW = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  const MESES_L = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+  function pintarTextos() {
+    if (!H) return;
+    const r = H.reglas(H.hoy());
+    $$("[data-precio]").forEach((el) => { el.textContent = usd(r.precios[el.dataset.precio]); });
+    $$("[data-horario]").forEach((el) => { el.textContent = r.horarioTxt; });
+    $$("[data-horario-corto]").forEach((el) => { el.textContent = r.horarioCorto; });
+    $$("[data-dias]").forEach((el) => { el.textContent = r.diasTxt; });
+    // Aviso de temporada: se oculta solo cuando la temporada termina
+    const t = H.temporadaActiva();
+    $$("[data-temporada]").forEach((el) => { el.hidden = !t; });
+    $$("[data-sin-temporada]").forEach((el) => { el.hidden = !!t; });
+    const normal = H.NORMAL;
+    $$("[data-domingos]").forEach((el) => {
+      if (t && t.domingosAbiertos && t.domingosAbiertos.length) {
+        const ds = t.domingosAbiertos.map((f) => H.aDate(f).getDate());
+        el.textContent = `Domingos ${ds.join(" y ")} abiertos · los demás domingos cerrado`;
+      } else el.textContent = "Domingo cerrado";
+    });
+    $$("[data-horario-normal]").forEach((el) => { el.textContent = `${normal.diasTxt.replace("–", "a")}, ${H.etiqueta(normal.desde)} – ${H.etiqueta(normal.hasta)}`; });
+  }
+  pintarTextos();
+
   /* ========================================================= Reservas (Firestore) ========================================================= */
-  if (!id("reserva")) return;
+  if (!id("reserva") || !H) return;
 
   const firebaseConfig = {
     apiKey: "AIzaSyBQp5mklZGHAq6ogwk-8ZSlAFhlDT5DpHI",
@@ -49,27 +78,16 @@
     appId: "1:26086335383:web:cdc9588208bc0f6f45dad2"
   };
   const CITAS = "citas";
-  const TURNOS = ["11 AM","12 PM","1 PM","2 PM","3 PM","4 PM","5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM"];
-  const SERVICIOS = { corte:{nombre:"Corte de Cabello",precio:7}, barba:{nombre:"Arreglo de Barba",precio:1}, combo:{nombre:"Corte + Barba",precio:8} };
-  const DOW = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
-  const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
   const WA_NUM = "584246783781";
 
-  const nowVE = () => new Date(Date.now() + new Date().getTimezoneOffset()*60000 - 4*3600000);
-  const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const hora24 = (t) => { const i = TURNOS.indexOf(t); return i < 0 ? -1 : 11 + i; };
-  const usd = (n) => '$' + n;
+  const turnosDe = (f) => H.reglas(f).turnos;
+  const precioDe = (f, svc) => H.reglas(f).precios[svc];
 
   let fs = null, db = null;
   let citas = [], semana = [], fSel = "", hSel = "", svcSel = "corte", conectado = false, enviando = false;
 
   function buildSemana() {
-    semana = []; const base = nowVE();
-    for (let i = 0; semana.length < 6 && i < 8; i++) {
-      const d = new Date(base); d.setDate(base.getDate()+i);
-      if (d.getDay() === 0) continue;
-      semana.push({ fecha: fmt(d), dow: DOW[d.getDay()], num: d.getDate(), mes: MESES[d.getMonth()] });
-    }
+    semana = H.ventana(6).map((f) => { const d = H.aDate(f); return { fecha: f, dow: DOW[d.getDay()], num: d.getDate(), mes: MESES[d.getMonth()], m: d.getMonth() }; });
     fSel = semana[0].fecha;
   }
 
@@ -80,8 +98,8 @@
         import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
       ]);
       fs = fsMod; db = fs.getFirestore(appMod.initializeApp(firebaseConfig));
-      const fechas = semana.map(s => s.fecha);
-      const q = fs.query(fs.collection(db, CITAS), fs.where("fecha", "in", fechas));
+      // Rango de fechas (sin límite de cantidad de días, a diferencia de "in")
+      const q = fs.query(fs.collection(db, CITAS), fs.where("fecha", ">=", H.addDias(semana[0].fecha, -1)), fs.where("fecha", "<=", semana[semana.length - 1].fecha));
       fs.onSnapshot(q, (snap) => { citas = snap.docs.map(d => d.data()); conectado = true; renderAll(); }, sinConexion);
     } catch (e) { sinConexion(e); }
   }
@@ -95,49 +113,59 @@
   }
   const citasDe = (f) => citas.filter(c => c.fecha === f);
   const ocupado = (f, h) => citasDe(f).some(c => c.hora === h);
-  const libresHoy = () => {
-    const hoy = fmt(nowVE()), h = nowVE().getHours();
-    return TURNOS.filter(t => hora24(t) > h && !ocupado(hoy, t));
+  const libresDe = (f) => {
+    const r = H.reglas(f); if (!r.abierto) return [];
+    const esHoy = f === H.hoy(), hAhora = H.nowVE().getHours();
+    return r.turnos.filter(t => !(esHoy && H.hora(t) <= hAhora) && !ocupado(f, t));
   };
 
-  function renderAll() { renderDias(); renderHoras(); renderDispo(); renderStatus(); renderResumen(); renderHero(); }
+  function renderAll() { renderDias(); renderHoras(); renderDispo(); renderStatus(); renderSvcPrecios(); renderResumen(); renderHero(); }
 
   function renderHero() {
     const el = id("heroLiveTxt"); if (!el || !conectado) return;
-    const d = nowVE();
-    const libres = d.getDay() === 0 ? [] : libresHoy();
+    const libres = libresDe(H.hoy());
     if (libres.length) el.textContent = libres.length === 1 ? `Hoy queda 1 turno · ${libres[0]}` : `Hoy quedan ${libres.length} turnos · próximo ${libres[0]}`;
     else {
-      const sig = semana.find(s => s.fecha !== fmt(d) && citasDe(s.fecha).length < TURNOS.length);
+      const sig = semana.find(s => s.fecha !== H.hoy() && libresDe(s.fecha).length);
       el.textContent = sig ? `Hoy ya no hay cupo · aparta para el ${sig.dow} ${sig.num}` : "Escríbenos por WhatsApp para tu cita";
     }
   }
 
   function renderDias() {
-    const g = id("gridDias"); if (!g) return; g.innerHTML = "";
-    semana.forEach((s) => {
-      const libres = TURNOS.length - citasDe(s.fecha).length;
+    const g = id("gridDias"); if (!g) return;
+    const scroll = g.scrollLeft; g.innerHTML = "";
+    const t = H.temporadaActiva();
+    semana.forEach((s, i) => {
+      const libres = libresDe(s.fecha).length;
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "dia-cell" + (s.fecha === fSel ? " is-active" : "");
+      const destacado = t && t.destacarDesde && s.fecha >= t.destacarDesde && s.fecha <= t.reservarHasta;
+      el.className = "dia-cell" + (s.fecha === fSel ? " is-active" : "") + (destacado ? " is-hot" : "");
+      el.dataset.fecha = s.fecha;
       el.setAttribute("aria-pressed", s.fecha === fSel);
       el.setAttribute("aria-label", `${s.dow} ${s.num} ${s.mes}`);
-      el.innerHTML = `<span class="dia-dow">${s.dow}</span><span class="dia-num">${s.num}</span><span class="dia-free${libres<=0?' lleno':''}">${conectado ? (libres<=0?'Lleno':libres+' libres') : '·'}</span>`;
+      const mes = (i === 0 || semana[i - 1].m !== s.m) ? `<span class="dia-mes">${s.mes}</span>` : "";
+      el.innerHTML = `${mes}<span class="dia-dow">${s.dow}</span><span class="dia-num">${s.num}</span><span class="dia-free${libres<=0?' lleno':''}">${conectado ? (libres<=0?'Lleno':libres+' libres') : '·'}</span>`;
       el.onclick = () => { fSel = s.fecha; hSel = ""; renderAll(); };
       g.appendChild(el);
     });
+    g.scrollLeft = scroll;
+  }
+  function centrarDia() {
+    const g = id("gridDias"), el = g && g.querySelector(".dia-cell.is-active"); if (!el) return;
+    g.scrollTo({ left: el.offsetLeft - g.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
   }
   function renderHoras() {
     const g = id("gridHoras"); if (!g) return; g.innerHTML = "";
-    const hoy = fmt(nowVE()), hAhora = nowVE().getHours();
+    const hoy = H.hoy(), hAhora = H.nowVE().getHours();
     let disponibles = 0;
-    TURNOS.forEach((t) => {
-      const pasado = fSel === hoy && hora24(t) <= hAhora;
+    turnosDe(fSel).forEach((t) => {
+      const pasado = fSel === hoy && H.hora(t) <= hAhora;
       const oc = ocupado(fSel, t);
+      if (pasado) return; // horas ya pasadas: no se muestran
       const el = document.createElement("button");
       el.type = "button";
       if (oc) { el.className = "hora-cell ocupado"; el.disabled = true; el.innerHTML = `<span class="hora-time">${t}</span><span class="hora-tag rojo">Reservado</span>`; }
-      else if (pasado) return; // horas ya pasadas: no se muestran
       else {
         disponibles++;
         el.className = "hora-cell" + (hSel === t ? " is-sel" : "");
@@ -154,27 +182,32 @@
     }
   }
   function renderDispo() {
-    const total = TURNOS.length, oc = citasDe(fSel).length, libres = Math.max(0, total - oc);
+    const total = turnosDe(fSel).length, libres = libresDe(fSel).length;
     const b = id("dispoBadge"); if (b) b.textContent = conectado ? `${libres} de ${total} libres` : "— libres";
   }
   function renderStatus() {
     if (!conectado) return;
     const m = id("bkStatusM"), dt = id("bkStatusDot"); if (!m) return;
-    const d = nowVE(), h = d.getHours();
-    if (d.getDay() === 0 || h < 11 || h > 23) { m.textContent = "Cerrado ahora · puedes reservar igual"; m.className = "booking__status-m"; dt.className = "status-dot"; return; }
-    const slot = TURNOS[Math.min(h - 11, TURNOS.length - 1)];
-    if (ocupado(fmt(d), slot)) { m.textContent = "Atendiendo ahora"; m.className = "booking__status-m dorado"; dt.className = "status-dot dorado"; }
+    const hoy = H.hoy(), h = H.nowVE().getHours(), r = H.reglas(hoy);
+    let slot = null;
+    if (r.abierto && h >= r.desde && h <= r.hasta) slot = [hoy, H.etiqueta(h)];
+    else if (h === 0) { const ayer = H.addDias(hoy, -1), ra = H.reglas(ayer); if (ra.abierto && ra.hasta === 24) slot = [ayer, "12 AM"]; }
+    if (!slot) { m.textContent = "Cerrado ahora · puedes reservar igual"; m.className = "booking__status-m"; dt.className = "status-dot"; return; }
+    if (ocupado(slot[0], slot[1])) { m.textContent = "Atendiendo ahora"; m.className = "booking__status-m dorado"; dt.className = "status-dot dorado"; }
     else { m.textContent = "Disponible ahora"; m.className = "booking__status-m verde"; dt.className = "status-dot verde"; }
+  }
+  function renderSvcPrecios() {
+    $$(".svc-opt").forEach((o) => { const p = o.querySelector(".svc-opt-price"); if (p) p.textContent = usd(precioDe(fSel, o.dataset.svc)); });
   }
   function renderResumen() {
     const r = id("resumen"), txt = id("resumenTxt"); if (!r) return;
-    const svc = SERVICIOS[svcSel];
-    id("resumenTotal").textContent = usd(svc.precio);
+    const nombreSvc = H.SERVICIOS[svcSel], precio = precioDe(fSel, svcSel);
+    id("resumenTotal").textContent = usd(precio);
     id("stepDia")?.classList.toggle("done", !!fSel);
     id("stepHora")?.classList.toggle("done", !!hSel);
     id("stepSvc")?.classList.add("done");
     id("stepNombre")?.classList.toggle("done", id("nombreCli").value.trim().length > 2);
-    if (fSel && hSel) { const s = semana.find(x => x.fecha === fSel); txt.innerHTML = `${s.dow} ${s.num} ${s.mes} · <em>${hSel}</em> · ${svc.nombre}`; r.dataset.empty = "false"; }
+    if (fSel && hSel) { const s = semana.find(x => x.fecha === fSel); txt.innerHTML = `${s.dow} ${s.num} ${s.mes} · <em>${hSel}</em> · ${nombreSvc}`; r.dataset.empty = "false"; }
     else { txt.textContent = "Elige día y hora"; r.dataset.empty = "true"; }
     validar();
   }
@@ -182,7 +215,8 @@
 
   async function reservar() {
     if (enviando) return;
-    const nombre = id("nombreCli").value.trim(), svc = SERVICIOS[svcSel], btn = id("btnConfirmar");
+    const nombre = id("nombreCli").value.trim(), btn = id("btnConfirmar");
+    const svc = { nombre: H.SERVICIOS[svcSel], precio: precioDe(fSel, svcSel) };
     const lbl = btn.querySelector(".btn__label");
     enviando = true; btn.disabled = true;
     lbl.innerHTML = '<span class="spinner dark"></span> Apartando…';
@@ -221,6 +255,13 @@
     $$(".svc-opt").forEach(x => { const on = x.dataset.svc === key; x.classList.toggle("is-sel", on); x.setAttribute("aria-checked", on); });
     renderResumen();
   };
+
+  /* Enlaces "Aparta del 20 al 31": saltan directo a ese día en el calendario */
+  $$("[data-ir-fecha]").forEach((a) => a.addEventListener("click", () => {
+    const dia = semana.find(s => s.fecha >= a.dataset.irFecha);
+    if (!dia) return;
+    fSel = dia.fecha; hSel = ""; renderAll(); setTimeout(centrarDia, 350);
+  }));
 
   id("btnConfirmar").onclick = reservar;
   id("nombreCli").oninput = renderResumen;
