@@ -355,3 +355,5 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 .aviso .btn { flex-shrink: 0; }
 @media (max-width: 560px) { .aviso { flex-direction: column; align-items: stretch; } .aviso .btn { width: 100%; } }
 [hidden] { display: none !important; }
+.dias-cargando { grid-column: 1 / -1; margin: 0; padding: 14px 0; color: var(--muted); font-size: 14px; }
+.dias-cargando a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }

@@ -61,7 +61,7 @@
 <link rel="preload" as="font" href="fonts/bebas-neue-latin.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="fonts/inter-tight-latin.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="img/hero-700.webp" imagesrcset="img/hero-700.webp 700w, img/hero-900.webp 900w, img/hero-1200.webp 1200w" imagesizes="(min-width: 920px) 50vw, 100vw" fetchpriority="high">
-<link rel="stylesheet" href="styles.css?v=20261204b">
+<link rel="stylesheet" href="styles.css?v=20261204c">
 </head>
 <body>
 
@@ -132,7 +132,7 @@
           <button type="button" class="btn btn--ink btn--sm" data-ir-fecha="2026-12-20">Ver 20 – 31 dic</button>
         </div>
         <div class="step-hdr" id="stepDia"><span class="step-badge">1</span><span class="step-lbl">Día</span></div>
-        <div class="dias-strip" id="gridDias" role="group" aria-label="Elige el día"></div>
+        <div class="dias-strip" id="gridDias" role="group" aria-label="Elige el día"><p class="dias-cargando" id="diasCargando">Cargando días disponibles…</p></div>
         <p class="dias-hint" id="diasHint" hidden><i aria-hidden="true"></i>Última semana de diciembre: se llena primero</p>
 
         <div class="step-hdr" id="stepHora"><span class="step-badge">2</span><span class="step-lbl">Hora</span><span class="step-aux" id="dispoBadge">— libres</span></div>
@@ -264,7 +264,15 @@
   </div>
 </div>
 
-<script src="horario.js?v=20261204b" defer></script>
-<script src="main.js?v=20261204b" defer></script>
+<script>
+/* Red de seguridad: si el calendario no arranca en 8 s (archivo viejo en caché, red lenta),
+   el cliente ve cómo reservar por WhatsApp en vez de un recuadro vacío. */
+setTimeout(function () {
+  var m = document.getElementById("diasCargando");
+  if (m) m.innerHTML = 'No pudimos cargar el calendario. <a href="javascript:location.reload()">Recarga la página</a> o reserva por <a href="https://wa.me/584246783781" target="_blank" rel="noopener">WhatsApp</a>.';
+}, 8000);
+</script>
+<script src="horario.js?v=20261204c" defer></script>
+<script src="main.js?v=20261204c" defer></script>
 </body>
 </html>
