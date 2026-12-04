@@ -223,9 +223,9 @@ img{display:block;max-width:100%}
       <div class="fgroup"><label>Hora</label><select id="addHora"></select></div>
     </div>
     <div class="fgroup"><label>Servicio</label><select id="addSvc">
-      <option value="corte">Corte de Cabello — $7</option>
-      <option value="barba">Arreglo de Barba — $1</option>
-      <option value="combo">Corte + Barba — $8</option>
+      <option value="corte">Corte de Cabello</option>
+      <option value="barba">Arreglo de Barba</option>
+      <option value="combo">Corte + Barba</option>
     </select></div>
     <button class="modal-save" id="addSave"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Guardar cita</button>
     <p class="modal-note">Solo se muestran las horas libres del día elegido.</p>
@@ -243,11 +243,14 @@ img{display:block;max-width:100%}
 
 <div id="toast" class="toast"></div>
 
+<script src="horario.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBQp5mklZGHAq6ogwk-8ZSlAFhlDT5DpHI",authDomain:"chichibarber-29cc7.firebaseapp.com",projectId:"chichibarber-29cc7",storageBucket:"chichibarber-29cc7.firebasestorage.app",messagingSenderId:"26086335383",appId:"1:26086335383:web:cdc9588208bc0f6f45dad2"};
 const CITAS="citas";
-const TURNOS=["11 AM","12 PM","1 PM","2 PM","3 PM","4 PM","5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM"];
-const SERVICIOS={corte:{nombre:"Corte de Cabello",precio:7},barba:{nombre:"Arreglo de Barba",precio:1},combo:{nombre:"Corte + Barba",precio:8}};
+/* Horarios y precios por fecha: vienen de horario.js (igual que la página pública) */
+const H=window.CB_HORARIO;
+const turnosDe=f=>H.reglas(f).turnos;
+const svcDe=(f,k)=>({nombre:H.SERVICIOS[k],precio:H.reglas(f).precios[k]});
 const DOW=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
 const MESES=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 const $=id=>document.getElementById(id);
@@ -313,12 +316,13 @@ function tip(col,a,b){const t=$('chartTip');$('tipA').textContent=a;$('tipB').in
 function renderAgenda(){
   const d=aDate(daySel);
   $('dayLbl').innerHTML=daySel===HOY?`<em>Hoy</em> · ${d.getDate()} ${MESES[d.getMonth()]}`:`${DOW[d.getDay()]} <em>${d.getDate()}</em> ${MESES[d.getMonth()]}`;
+  const TURNOS=turnosDe(daySel),reg=H.reglas(daySel);
   const cs=citasDe(daySel),oc=cs.length,libres=Math.max(0,TURNOS.length-oc);
-  $('meterFill').style.width=(oc/TURNOS.length*100)+'%';$('meterOcup').textContent=oc;$('meterLibre').textContent=libres;$('meterIng').textContent=usd(ingresos(cs));
+  $('meterFill').style.width=(Math.min(1,oc/TURNOS.length)*100)+'%';$('meterOcup').textContent=oc;$('meterLibre').textContent=libres;$('meterIng').textContent=usd(ingresos(cs));
   const l=$('agendaList');l.innerHTML='';
   const ord=t=>{const i=TURNOS.indexOf(t.hora);return i<0?99:i;};
   const sorted=[...cs].sort((a,b)=>ord(a)-ord(b));
-  if(!sorted.length&&!verLibres){l.innerHTML=`<div class="agenda-empty">${d.getDay()===0?'Domingo · cerrado':'Sin citas para este día'}</div>`;}
+  if(!sorted.length&&!verLibres){l.innerHTML=`<div class="agenda-empty">${!reg.abierto?'Domingo · cerrado':'Sin citas para este día'}</div>`;}
   else{let i=0;TURNOS.forEach(t=>{
     const c=sorted.find(x=>x.hora===t);
     if(c){const r=document.createElement('div');r.className='agenda-row';r.style.animationDelay=(i++*0.05)+'s';
@@ -336,15 +340,14 @@ function renderAgenda(){
 
 /* ---- Agregar cita ---- */
 function semanaOpts(){
-  const opts=[];const base=nowVE();
-  for(let i=0;opts.length<21&&i<30;i++){const d=new Date(base);d.setDate(base.getDate()+i);if(d.getDay()===0)continue;const f=fmt(d);opts.push({f,txt:`${DOW[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}${f===HOY?' · Hoy':''}`});}
-  return opts;
+  return H.ventana(21).map(f=>{const d=aDate(f);return{f,txt:`${DOW[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}${f===HOY?' · Hoy':''}`};});
 }
 function fillHoras(f){
   const sel=$('addHora');sel.innerHTML='';const oc=citasDe(f).map(c=>c.hora);
-  const libres=TURNOS.filter(t=>!oc.includes(t));
+  const libres=turnosDe(f).filter(t=>!oc.includes(t));
   if(!libres.length){sel.innerHTML='<option value="">— Día lleno —</option>';}
   else libres.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
+  [...$('addSvc').options].forEach(o=>{o.textContent=`${H.SERVICIOS[o.value]} — ${usd(H.reglas(f).precios[o.value])}`;});
 }
 function abrirAdd(fecha,hora){
   const dsel=$('addDia');dsel.innerHTML='';
@@ -362,7 +365,7 @@ $('addModal').addEventListener('click',e=>{if(e.target.id==='addModal')$('addMod
 
 $('addSave').onclick=async function(){
   if(!fs||!db){toast('Sin conexión',true);return;}
-  const nombre=$('addNombre').value.trim(),fecha=$('addDia').value,hora=$('addHora').value,svcKey=$('addSvc').value,svc=SERVICIOS[svcKey];
+  const nombre=$('addNombre').value.trim(),fecha=$('addDia').value,hora=$('addHora').value,svcKey=$('addSvc').value,svc=svcDe(fecha,svcKey);
   if(nombre.length<3){toast('Escribe el nombre (mín. 3 letras)',true);return;}
   if(!hora){toast('Ese día no tiene horas libres',true);return;}
   const btn=this;btn.disabled=true;btn.innerHTML='<span class="spinner dark"></span>Guardando…';
