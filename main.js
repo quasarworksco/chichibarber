@@ -131,11 +131,18 @@
     }
   }
 
+  const MESES_TITULO = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  const esMovil = () => matchMedia("(max-width: 920px)").matches;
+
   function renderDias() {
-    const g = id("gridDias"); if (!g) return;
-    const scroll = g.scrollLeft; g.innerHTML = "";
+    const g = id("gridDias"); if (!g) return; g.innerHTML = "";
     const t = H.temporadaActiva();
+    const variosMeses = semana.some(s => s.m !== semana[0].m);
     semana.forEach((s, i) => {
+      // Título del mes cuando el calendario cruza de un mes a otro
+      if (variosMeses && (i === 0 || semana[i - 1].m !== s.m)) {
+        const h = document.createElement("p"); h.className = "dia-mes"; h.textContent = MESES_TITULO[s.m]; g.appendChild(h);
+      }
       const libres = libresDe(s.fecha).length;
       const el = document.createElement("button");
       el.type = "button";
@@ -144,16 +151,20 @@
       el.dataset.fecha = s.fecha;
       el.setAttribute("aria-pressed", s.fecha === fSel);
       el.setAttribute("aria-label", `${s.dow} ${s.num} ${s.mes}`);
-      const mes = (i === 0 || semana[i - 1].m !== s.m) ? `<span class="dia-mes">${s.mes}</span>` : "";
-      el.innerHTML = `${mes}<span class="dia-dow">${s.dow}</span><span class="dia-num">${s.num}</span><span class="dia-free${libres<=0?' lleno':''}">${conectado ? (libres<=0?'Lleno':libres+' libres') : '·'}</span>`;
-      el.onclick = () => { fSel = s.fecha; hSel = ""; renderAll(); };
+      el.innerHTML = `<span class="dia-dow">${s.dow}</span><span class="dia-num">${s.num}</span><span class="dia-free${libres<=0?' lleno':''}">${conectado ? (libres<=0?'Lleno':libres+' libres') : '·'}</span>`;
+      el.onclick = () => {
+        fSel = s.fecha; hSel = ""; renderAll();
+        // En móvil, lleva directo a las horas del día elegido
+        if (esMovil()) id("stepHora")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
       g.appendChild(el);
     });
-    g.scrollLeft = scroll;
+    const hint = id("diasHint");
+    if (hint) hint.hidden = !t || !t.destacarDesde;
   }
   function centrarDia() {
-    const g = id("gridDias"), el = g && g.querySelector(".dia-cell.is-active"); if (!el) return;
-    g.scrollTo({ left: el.offsetLeft - g.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+    const el = document.querySelector("#gridDias .dia-cell.is-active");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function renderHoras() {
     const g = id("gridHoras"); if (!g) return; g.innerHTML = "";

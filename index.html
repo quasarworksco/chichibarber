@@ -61,7 +61,7 @@
 <link rel="preload" as="font" href="fonts/bebas-neue-latin.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="fonts/inter-tight-latin.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="img/hero-700.webp" imagesrcset="img/hero-700.webp 700w, img/hero-900.webp 900w, img/hero-1200.webp 1200w" imagesizes="(min-width: 920px) 50vw, 100vw" fetchpriority="high">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261204b">
 </head>
 <body>
 
@@ -133,6 +133,7 @@
         </div>
         <div class="step-hdr" id="stepDia"><span class="step-badge">1</span><span class="step-lbl">Día</span></div>
         <div class="dias-strip" id="gridDias" role="group" aria-label="Elige el día"></div>
+        <p class="dias-hint" id="diasHint" hidden><i aria-hidden="true"></i>Última semana de diciembre: se llena primero</p>
 
         <div class="step-hdr" id="stepHora"><span class="step-badge">2</span><span class="step-lbl">Hora</span><span class="step-aux" id="dispoBadge">— libres</span></div>
         <div class="horas-grid" id="gridHoras" role="group" aria-label="Elige la hora"></div>
@@ -263,7 +264,7 @@
   </div>
 </div>
 
-<script src="horario.js" defer></script>
-<script src="main.js" defer></script>
+<script src="horario.js?v=20261204b" defer></script>
+<script src="main.js?v=20261204b" defer></script>
 </body>
 </html>

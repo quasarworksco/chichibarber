@@ -160,12 +160,13 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 .step-lbl { font-size: 15px; font-weight: 700; color: var(--cream); }
 .step-aux { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--muted); }
 
-.dias-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 14px 2px 8px; margin: -14px -2px 0; }
-.dias-strip::-webkit-scrollbar { height: 4px; }
-.dias-strip::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+.dias-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .dia-cell, .hora-cell, .svc-opt { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); color: var(--cream); transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s var(--ease-out); }
-.dia-cell { position: relative; flex: 0 0 70px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; padding: 10px 2px 9px; min-width: 0; }
-.dia-mes { position: absolute; top: -12px; left: 6px; padding: 0 4px; background: var(--panel); font-size: 11px; font-weight: 700; color: var(--gold); }
+.dia-cell { position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px 2px 9px; min-width: 0; scroll-margin: 90px 0 24px; }
+.dia-mes { grid-column: 1 / -1; margin: 6px 0 -2px; font-size: 13px; font-weight: 700; color: var(--gold); }
+.dia-mes:first-child { margin-top: 0; }
+.dias-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.dias-hint i { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
 .dia-cell.is-hot { border-color: var(--gold-dim); }
 .dia-cell.is-hot:not(.is-active)::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 @media (hover: hover) and (pointer: fine) { .dia-cell:hover, .hora-cell:not(:disabled):hover, .svc-opt:hover { border-color: var(--gold-dim); } }
@@ -309,8 +310,7 @@ html { scrollbar-color: var(--line-2) var(--bg); }
   .h2 { font-size: clamp(44px, 13vw, 60px); }
   .sub { font-size: 16px; }
   .card { padding: 18px 14px; margin: 0 calc(var(--gutter) * -0.5); }
-  .dias-strip { gap: 6px; }
-  .dia-cell { flex-basis: 62px; }
+  .dias-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .dia-num { font-size: 28px; }
   .dia-free { font-size: 10px; }
   .horas-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
